@@ -57,4 +57,7 @@ cd ../../../../
 cp src/binary_distrib/linux64/bin/jcef-linux64.jar linux64/jcef-linux64.jar
 cp -r src/binary_distrib/linux64/bin/lib/linux64 linux64/natives
 mkdir -p linux64/src/org && cp -r src/java/org linux64/src/org
+
+# Remove symbols libcef.so (500MB -> 100MB)
+strip linux64/natives/libcef.so
 ```
