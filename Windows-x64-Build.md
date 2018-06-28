@@ -1,13 +1,14 @@
 ```bash
 #
-# Windows x64
+# Linux x64
 #
 # Requirements:
-#   Git for Windows
-#   CMake for WIndows
-#   Visual Stdio 2017 (Windows 10 SDK, C++ Support)
-#   Python 2.7 added to PATH
-#   JDK 8 added to PATH
+#   Git
+#   CMake
+#   Python 2.7
+#   Oracle JDK 8 with JAVA_HOME
+#   libnss3, libx11-xcb-dev, libxss1
+#   libasound2, libxtst6, unzip
 #
 
 mkdir JCEF67 && cd JCEF67
@@ -25,29 +26,49 @@ find ./java -type f -exec sed -i 's/public TransitionType(/TransitionType(/g' {}
 
 # Build natives
 mkdir jcef_build && cd jcef_build
-cmake -G "Visual Studio 15 Win64" ..
+cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release ..
 
-# Open jcef.sln in Visual Studio 2017
-# - Select Build > Configuration Manager and change the "Active solution configuration" to "Release"
-# - Select Build > Build Solution. Then:
+# Required dependencies
+sudo apt-get install libnss3
+sudo apt-get install libx11-xcb-dev
+sudo apt-get install libxss1
+sudo apt-get install libasound2
+sudo apt-get install libxtst6
+sudo apt-get install unzip
+
+# Build sources
+make -j4
 cd ../tools/
 
 # Modification fixes
-find ./compile.bat -type f -exec sed -i 's/ java\/tests\/detailed\/\*.java java\/tests\/simple\/\*.java /  /g' {} +
-./compile.bat win64
+find ./compile.sh -type f -exec sed -i 's/ java\/tests\/detailed\/\*.java java\/tests\/simple\/\*.java /  /g' {} +
+./compile.sh linux64
 
 # Create binary distrib
-./make_distrib.bat win64
+./make_distrib.sh linux64
 
 cd ../..
-mkdir win64
+mkdir linux64
+cd src/binary_distrib/linux64/bin
 
-cd src/binary_distrib/win64/bin
-jar -cvf jcef-win64.jar *.jar
+# Create fat jar
+mkdir jcef-linux64
+(cd jcef-linux64; unzip -uo ../gluegen-rt.jar)
+(cd jcef-linux64; unzip -uo ../gluegen-rt-natives-linux-amd64.jar)
+(cd jcef-linux64; unzip -uo ../jcef.jar)
+(cd jcef-linux64; unzip -uo ../jogl-all.jar)
+(cd jcef-linux64; unzip -uo ../jogl-all-natives-linux-amd64.jar)
+jar -cvf jcef-linux64.jar -C jcef-linux64 .
 
 # Move output
 cd ../../../../
-cp src/binary_distrib/win64/bin/jcef-win64.jar win64/jcef-win64.jar
-cp -r src/binary_distrib/win64/bin/lib/win64 win64/natives
-mkdir -p win64/src/org && cp -r src/java/org win64/src/org
+cp src/binary_distrib/linux64/bin/jcef-linux64.jar linux64/jcef-linux64.jar
+cp -r src/binary_distrib/linux64/bin/lib/linux64 linux64/natives
+mkdir -p linux64/src/org && cp -r src/java/org linux64/src/org
+
+# Remove symbols libcef.so (500MB -> 100MB)
+strip linux64/natives/libcef.so
+
+# Pack natives
+cd linux64/natives/ && tar -cf - . | xz -9e -c - > ../../linux64/linux64-natives.tar.xz && cd - | pv -p test.zero
 ```
