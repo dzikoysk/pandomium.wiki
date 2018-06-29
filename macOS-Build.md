@@ -1,6 +1,6 @@
 ```bash
 #
-# macOS x64
+# macOS
 #
 # Requirements:
 #   Git
